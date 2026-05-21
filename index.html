@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Truth Simon | Filmmaker · Writer · Strategist</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:ital,wght@0,300;0,400;1,300&family=Bebas+Neue&display=swap" rel="stylesheet">
+
+<style>
+/* ═══════════════════════════════════════
+   DESIGN TOKENS
+═══════════════════════════════════════ */
+:root {
+  --navy:    #000B26;
+  --navy2:   #0D1A3E;
+  --blue:    #7CA7EB;
+  --blue-dim: rgba(124,167,235,0.15);
+  --choc:    #402924;
+  --camel:   #C9A96E;
+  --camel-dim: rgba(201,169,110,0.12);
+  --white:   #F8F4EE;
+  --muted:   rgba(248,244,238,0.45);
+  --border:  rgba(201,169,110,0.18);
+
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-body:    'Cormorant Garamond', Georgia, serif;
+  --font-mono:    'DM Mono', monospace;
+}
+
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--navy);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: 18px;
+  line-height: 1.7;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* Custom cursor */
+.cursor {
+  position: fixed;
+  width: 10px; height: 10px;
+  background: var(--camel);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9999;
+  transform: translate(-50%,-50%);
+  transition: transform 0.1s ease, width 0.3s ease, height 0.3s ease, background 0.3s ease;
+  mix-blend-mode: screen;
+}
+.cursor-ring {
+  position: fixed;
+  width: 36px; height: 36px;
+  border: 1px solid var(--camel);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 9998;
+  transform: translate(-50%,-50%);
+  transition: transform 0.18s ease, width 0.4s ease, height 0.4s ease, opacity 0.4s ease;
+  opacity: 0.5;
+}
+body:hover .cursor { opacity: 1; }
+
+/* Film-grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0.6;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 2px; }
+::-webkit-scrollbar-track { background: var(--navy); }
+::-webkit-scrollbar-thumb { background: var(--camel); }
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 500;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px 60px;
+  background: linear-gradient(to bottom, rgba(0,11,38,0.95), transparent);
+  backdrop-filter: blur(1px);
+}
+
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 4px;
+  color: var(--camel);
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  gap: 44px;
+  list-style: none;
+}
+
+.nav-links a {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color 0.3s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -4px; left: 0;
+  width: 0; height: 1px;
+  background: var(--camel);
+  transition: width 0.4s ease;
+}
+.nav-links a:hover { color: var(--camel); }
+.nav-links a:hover::after { width: 100%; }
+
+/* ═══════════════════════════════════════
+   HERO
+═══════════════════════════════════════ */
+.hero {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Left: text */
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 140px 60px 80px 60px;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--blue);
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.2s forwards;
+}
+
+.hero-name {
+  font-family: var(--font-display);
+  font-size: clamp(72px, 9vw, 130px);
+  line-height: 0.9;
+  letter-spacing: 2px;
+  color: var(--white);
+  margin-bottom: 8px;
+  opacity: 0;
+  animation: fadeUp 0.9s 0.4s forwards;
+}
+
+.hero-name span {
+  color: var(--camel);
+  display: block;
+}
+
+.hero-tagline {
+  font-family: var(--font-body);
+  font-size: 22px;
+  font-style: italic;
+  font-weight: 300;
+  color: var(--muted);
+  margin-bottom: 40px;
+  border-left: 2px solid var(--blue);
+  padding-left: 18px;
+  opacity: 0;
+  animation: fadeUp 0.9s 0.6s forwards;
+}
+
+.hero-desc {
+  font-size: 16px;
+  color: rgba(248,244,238,0.65);
+  max-width: 380px;
+  margin-bottom: 48px;
+  font-weight: 300;
+  opacity: 0;
+  animation: fadeUp 0.9s 0.8s forwards;
+}
+
+.hero-cta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp 0.9s 1s forwards;
+}
+
+.btn-primary {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 14px 28px;
+  background: var(--camel);
+  color: var(--navy);
+  text-decoration: none;
+  transition: all 0.3s ease;
+  font-weight: 400;
+}
+.btn-primary:hover {
+  background: var(--blue);
+  color: var(--navy);
+  transform: translateY(-2px);
+}
+
+.btn-outline {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  padding: 14px 28px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+.btn-outline:hover {
+  border-color: var(--camel);
+  color: var(--camel);
+  transform: translateY(-2px);
+}
+
+/* Hero stat strip */
+.hero-stats {
+  display: flex;
+  gap: 40px;
+  margin-top: 64px;
+  padding-top: 32px;
+  border-top: 1px solid var(--border);
+  opacity: 0;
+  animation: fadeUp 0.9s 1.2s forwards;
+}
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 42px;
+  color: var(--camel);
+  letter-spacing: 1px;
+  line-height: 1;
+}
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* Right: photo */
+.hero-image {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  filter: grayscale(20%) contrast(1.05);
+  opacity: 0;
+  animation: fadeIn 1.2s 0.3s forwards;
+}
+
+/* Diagonal color overlay on photo */
+.hero-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(0,11,38,0.6) 0%, transparent 60%, rgba(64,41,36,0.3) 100%);
+  pointer-events: none;
+}
+
+/* Vertical text label */
+.hero-label {
+  position: absolute;
+  bottom: 60px;
+  right: -60px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 6px;
+  color: var(--camel);
+  text-transform: uppercase;
+  transform: rotate(90deg);
+  transform-origin: center;
+  opacity: 0.5;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Frame line decorations */
+.hero-image::before {
+  content: '';
+  position: absolute;
+  top: 40px; left: 40px; right: 40px; bottom: 40px;
+  border: 1px solid rgba(201,169,110,0.15);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Scrolling ticker at bottom of hero */
+.ticker-wrap {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  background: var(--camel);
+  overflow: hidden;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  z-index: 3;
+}
+.ticker {
+  display: flex;
+  gap: 0;
+  white-space: nowrap;
+  animation: ticker 25s linear infinite;
+}
+.ticker-item {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--navy);
+  padding: 0 40px;
+  font-weight: 400;
+}
+.ticker-sep {
+  color: var(--choc);
+  padding: 0 10px;
+  font-size: 16px;
+}
+
+/* ═══════════════════════════════════════
+   SECTION BASE
+═══════════════════════════════════════ */
+section {
+  padding: 120px 60px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-label::before {
+  content: '';
+  display: block;
+  width: 28px; height: 1px;
+  background: var(--blue);
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(48px, 6vw, 80px);
+  line-height: 0.95;
+  letter-spacing: 1px;
+  color: var(--white);
+  margin-bottom: 60px;
+}
+
+.section-title em {
+  color: var(--camel);
+  font-style: normal;
+}
+
+/* ═══════════════════════════════════════
+   WHAT I DO — diagonal split cards
+═══════════════════════════════════════ */
+.services-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--border);
+}
+
+.service-card {
+  background: var(--navy);
+  padding: 52px 44px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.4s ease;
+}
+
+.service-card::before {
+  content: attr(data-num);
+  position: absolute;
+  top: -20px; right: 20px;
+  font-family: var(--font-display);
+  font-size: 120px;
+  color: rgba(201,169,110,0.04);
+  pointer-events: none;
+  line-height: 1;
+  transition: color 0.4s;
+}
+
+.service-card:hover { background: var(--navy2); }
+.service-card:hover::before { color: rgba(201,169,110,0.09); }
+
+.service-icon {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 3px;
+  color: var(--camel);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.service-icon::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+.service-card h3 {
+  font-family: var(--font-body);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 14px;
+  line-height: 1.2;
+}
+
+.service-card p {
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.8;
+}
+
+/* ═══════════════════════════════════════
+   PROCESS — numbered cinematic steps
+═══════════════════════════════════════ */
+#process { max-width: 1100px; }
+
+.process-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.process-step {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 44px 0;
+  position: relative;
+  overflow: hidden;
+  transition: padding-left 0.4s ease;
+  cursor: default;
+}
+
+.process-step::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 0;
+  background: var(--blue-dim);
+  transition: width 0.4s ease;
+  z-index: 0;
+}
+.process-step:hover::after { width: 100%; }
+.process-step:hover { padding-left: 16px; }
+
+.step-num {
+  font-family: var(--font-display);
+  font-size: 52px;
+  color: var(--border);
+  line-height: 1;
+  position: relative;
+  z-index: 1;
+  transition: color 0.4s;
+}
+.process-step:hover .step-num { color: var(--camel); }
+
+.step-content {
+  position: relative;
+  z-index: 1;
+  padding-top: 6px;
+}
+
+.step-content h3 {
+  font-family: var(--font-body);
+  font-size: 28px;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 8px;
+}
+
+.step-content p {
+  font-size: 16px;
+  color: var(--muted);
+  font-weight: 300;
+  max-width: 560px;
+}
+
+/* ═══════════════════════════════════════
+   WORK — film-reel grid
+═══════════════════════════════════════ */
+.work-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 2px;
+}
+
+.work-card {
+  position: relative;
+  background: var(--navy2);
+  aspect-ratio: 4/5;
+  overflow: hidden;
+  text-decoration: none;
+  display: block;
+}
+
+.work-card:first-child {
+  grid-column: 1 / 3;
+  aspect-ratio: auto;
+  min-height: 380px;
+}
+
+.work-card-inner {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,11,38,0.97) 0%, transparent 50%);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 32px;
+  transform: translateY(20px);
+  transition: transform 0.4s ease;
+}
+.work-card:hover .work-card-inner { transform: translateY(0); }
+
+.work-card-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--choc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.6s ease;
+}
+.work-card:hover .work-card-bg { transform: scale(1.04); }
+
+.work-card-bg-pattern {
+  font-family: var(--font-display);
+  font-size: 160px;
+  color: rgba(201,169,110,0.06);
+  line-height: 1;
+  user-select: none;
+  letter-spacing: -4px;
+}
+
+.work-type {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 8px;
+}
+
+.work-title {
+  font-family: var(--font-body);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 16px;
+  line-height: 1.2;
+}
+
+.work-link {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--camel);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.3s 0.1s, transform 0.3s 0.1s;
+}
+.work-card:hover .work-link { opacity: 1; transform: translateX(0); }
+.work-link::after { content: '→'; }
+
+/* ═══════════════════════════════════════
+   SELECTED CREDITS — horizontal scroller
+═══════════════════════════════════════ */
+.credits-scroll {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+  margin: 0 -60px;
+  padding: 0 60px;
+}
+.credits-scroll::-webkit-scrollbar { display: none; }
+
+.credit-card {
+  flex: 0 0 280px;
+  background: var(--navy2);
+  padding: 36px 32px;
+  border-top: 3px solid var(--border);
+  transition: border-color 0.3s ease;
+  cursor: default;
+}
+.credit-card:hover { border-color: var(--camel); }
+
+.credit-role {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 12px;
+}
+
+.credit-title {
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--white);
+  margin-bottom: 8px;
+  line-height: 1.3;
+}
+
+.credit-org {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--camel);
+  margin-bottom: 16px;
+}
+
+.credit-desc {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* ═══════════════════════════════════════
+   SKILLS — asymmetric tag cloud
+═══════════════════════════════════════ */
+#skills { position: relative; }
+
+.skills-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+  max-width: 700px;
+}
+
+.skill-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  transition: all 0.3s ease;
+  cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+
+.skill-tag::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--camel-dim);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.35s ease;
+}
+.skill-tag:hover { color: var(--camel); border-color: var(--camel); }
+.skill-tag:hover::before { transform: scaleX(1); }
+.skill-tag span { position: relative; z-index: 1; }
+
+.skill-tag.highlight {
+  background: var(--camel);
+  color: var(--navy);
+  border-color: var(--camel);
+  font-weight: 400;
+}
+.skill-tag.highlight::before { display: none; }
+.skill-tag.highlight:hover { background: var(--blue); border-color: var(--blue); }
+
+/* Skills photo */
+.skills-layout {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 80px;
+  align-items: start;
+}
+
+.skills-photo {
+  position: relative;
+  margin-top: 24px;
+}
+
+.skills-photo img {
+  width: 100%;
+  height: 480px;
+  object-fit: cover;
+  object-position: center top;
+  filter: grayscale(30%) contrast(1.08);
+  display: block;
+}
+
+.skills-photo::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border: 1px solid var(--border);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.skills-photo-caption {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--camel);
+  margin-top: 16px;
+  opacity: 0.7;
+}
+
+/* ═══════════════════════════════════════
+   ABOUT QUOTE
+═══════════════════════════════════════ */
+.quote-section {
+  padding: 100px 60px;
+  max-width: 1100px;
+  margin: 0 auto;
+  text-align: center;
+  position: relative;
+}
+
+.quote-section::before {
+  content: '"';
+  font-family: var(--font-display);
+  font-size: 300px;
+  color: rgba(201,169,110,0.04);
+  position: absolute;
+  top: -60px; left: 50%;
+  transform: translateX(-50%);
+  line-height: 1;
+  pointer-events: none;
+}
+
+.big-quote {
+  font-family: var(--font-body);
+  font-size: clamp(22px, 3vw, 34px);
+  font-style: italic;
+  font-weight: 300;
+  color: var(--white);
+  line-height: 1.6;
+  max-width: 780px;
+  margin: 0 auto 32px;
+  position: relative;
+  z-index: 1;
+}
+
+.big-quote em { color: var(--camel); font-style: normal; }
+
+.quote-attr {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--blue);
+}
+
+/* ═══════════════════════════════════════
+   CONTACT
+═══════════════════════════════════════ */
+#contact {
+  padding: 80px 60px 120px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.contact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: start;
+}
+
+.contact-heading {
+  font-family: var(--font-display);
+  font-size: clamp(52px, 7vw, 100px);
+  line-height: 0.9;
+  color: var(--white);
+  margin-bottom: 28px;
+  letter-spacing: 1px;
+}
+.contact-heading em { color: var(--camel); display: block; font-style: normal; }
+
+.contact-sub {
+  font-size: 16px;
+  color: var(--muted);
+  font-weight: 300;
+  max-width: 340px;
+  margin-bottom: 48px;
+  line-height: 1.8;
+}
+
+.contact-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.contact-link-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  group: true;
+  transition: padding-left 0.3s ease;
+  color: inherit;
+}
+.contact-link-row:hover { padding-left: 12px; }
+
+.contact-link-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.3s;
+}
+.contact-link-row:hover .contact-link-label { color: var(--camel); }
+
+.contact-link-value {
+  font-family: var(--font-body);
+  font-size: 17px;
+  font-style: italic;
+  color: var(--white);
+  transition: color 0.3s;
+}
+.contact-link-row:hover .contact-link-value { color: var(--camel); }
+
+.contact-link-arrow {
+  color: var(--border);
+  font-size: 18px;
+  transition: color 0.3s, transform 0.3s;
+}
+.contact-link-row:hover .contact-link-arrow {
+  color: var(--camel);
+  transform: translate(4px, -4px);
+}
+
+/* Award badge on contact side */
+.award-badge {
+  background: var(--navy2);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--camel);
+  padding: 28px 28px;
+  margin-bottom: 40px;
+}
+
+.award-badge-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 10px;
+}
+
+.award-badge-title {
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--camel);
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+
+.award-badge-sub {
+  font-size: 14px;
+  color: var(--muted);
+  font-style: italic;
+  font-weight: 300;
+}
+
+/* ═══════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════ */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 60px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+footer p {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: rgba(248,244,238,0.25);
+}
+
+footer a {
+  color: var(--camel);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  transition: color 0.3s;
+}
+footer a:hover { color: var(--blue); }
+
+/* ═══════════════════════════════════════
+   ANIMATIONS
+═══════════════════════════════════════ */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+/* Reveal on scroll */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.reveal-delay-1 { transition-delay: 0.1s; }
+.reveal-delay-2 { transition-delay: 0.2s; }
+.reveal-delay-3 { transition-delay: 0.3s; }
+.reveal-delay-4 { transition-delay: 0.4s; }
+
+/* ═══════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════ */
+@media (max-width: 900px) {
+  nav { padding: 20px 28px; }
+  .nav-links { gap: 24px; }
+
+  .hero { grid-template-columns: 1fr; min-height: auto; }
+  .hero-text { padding: 120px 28px 60px; }
+  .hero-image { height: 60vw; }
+
+  section { padding: 80px 28px; }
+
+  .services-grid { grid-template-columns: 1fr; }
+  .work-grid { grid-template-columns: 1fr 1fr; }
+  .work-card:first-child { grid-column: 1 / 3; }
+
+  .skills-layout { grid-template-columns: 1fr; }
+  .skills-photo { display: none; }
+
+  .contact-grid { grid-template-columns: 1fr; gap: 48px; }
+  footer { flex-direction: column; gap: 12px; text-align: center; }
+
+  .quote-section { padding: 70px 28px; }
+
+  #contact { padding: 60px 28px 80px; }
+  #process { padding: 80px 28px; }
+
+  .credits-scroll { margin: 0 -28px; padding: 0 28px; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- ═══════════════ NAV ═══════════════ -->
+<nav>
+  <a href="#" class="nav-logo">TS</a>
+  <ul class="nav-links">
+    <li><a href="#work">Work</a></li>
+    <li><a href="#process">Process</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<div class="hero">
+  <div class="hero-text">
+    <p class="hero-eyebrow">Filmmaker · Writer · Strategist</p> 
+    <p class="hero-eyebrow">📍Jos, Nigeria</p>
+    <h1 class="hero-name">
+      TRUTH
+      <span>SIMON</span>
+    </h1>
+    <p class="hero-tagline">The science of storytelling, the art of conversion.</p>
+    <p class="hero-desc">
+      An analytical storyteller with a diverse background in filmmaking and digital marketing. I bridge the gap between creative vision and quantitative performance. By leveraging statistical insights, I design high-impact content strategies that foster genuine human connection while consistently achieving objective-driven conversion goals.
+    </p>
+    <div class="hero-cta">
+      <a href="#work" class="btn-primary">View My Work</a>
+      <a href="#contact" class="btn-outline">Get In Touch</a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num">30+</div>
+        <div class="stat-label">Screenplays</div>
+      </div>
+      <div>
+        <div class="stat-num">3+</div>
+        <div class="stat-label">Years Writing</div>
+      </div>
+      <div>
+        <div class="stat-num">2025</div>
+        <div class="stat-label">Award Winner</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-image">
+    <img src="images/firstimage.jpg" alt="Truth Simon — Filmmaker">
+    <div class="hero-label">Filmmaker · Writer · Director</div>
+  </div>
+
+  <!-- Ticker -->
+  <div class="ticker-wrap">
+    <div class="ticker">
+      <span class="ticker-item">Filmmaker</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Screenwriter</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Director/AD</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Digital Marketer</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Brand Strategist</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Story Developer</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Novelist</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Content Creator</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Filmmaker</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Screenwriter</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Director</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Digital Marketer</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Brand Strategist</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Story Developer</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Novelist</span><span class="ticker-sep">·</span>
+      <span class="ticker-item">Content Creator</span><span class="ticker-sep">·</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ WHAT I DO ═══════════════ -->
+<section id="services">
+  <p class="section-label reveal">What I Do</p>
+  <h2 class="section-title reveal reveal-delay-1">Craft Meets <em>Strategy</em></h2>
+
+  <div class="services-grid">
+    <div class="service-card reveal" data-num="01">
+      <div class="service-icon">01 · Film</div>
+      <h3>Direction & Filmmaking</h3>
+      <p>From concept through final cut, I direct with a distinct visual language. I lead on-set teams with absolute clarity, ensuring every frame is an intentional, narrative-driven choice.</p>
+    </div>
+    <div class="service-card reveal reveal-delay-1" data-num="02">
+      <div class="service-icon">02 · Writing</div>
+      <h3>Screenwriting & Story Development</h3>
+      <p>Author of 30+ scripts across diverse mediums. From Nollywood dramas to global co-productions and documentaries, I bring the same narrative rigor to screen, stage, and page. Available for select ghost-writing commissions.</p>
+    </div>
+    <div class="service-card reveal reveal-delay-2" data-num="03">
+      <div class="service-icon">03 · Marketing</div>
+      <h3>Digital Marketing & Strategy</h3>
+      <p>Data-informed content strategy, social management, and targeted Meta ads. I move beyond standard creation to build growth-focused systems that align creative messaging with bottom-line results.</p>
+    </div>
+    <div class="service-card reveal reveal-delay-3" data-num="04">
+      <div class="service-icon">04 · Brand</div>
+      <h3>Branding & Creative Direction</h3>
+      <p>Visual storytelling, identity design, and campaign strategy. I leverage rigorous, research-based insights to craft creative frameworks that drive sustainable growth and amplify organizational presence.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ QUOTE BREAK ═══════════════ -->
+<div class="quote-section">
+  <p class="big-quote reveal">
+    "Only when creative instinct is tempered by the hard truth of psychology & analysis can a vision truly command the screen. That is how we turn chaos into craft." ~ Truth Simon
+  </p>
+  <p class="quote-attr reveal reveal-delay-1">Truth Simon — Filmmaker & Strategist</p>
+</div>
+
+<!-- ═══════════════ PROCESS ═══════════════ -->
+<section id="process">
+  <p class="section-label reveal">How I Work</p>
+  <h2 class="section-title reveal reveal-delay-1">The <em>Method</em></h2>
+
+  <div class="process-list">
+    <div class="process-step reveal">
+      <div class="step-num">01</div>
+      <div class="step-content">
+        <h3>Understand First</h3>
+        <p>Every project begins with a deep understanding of the message, the audience, and the objective. Zero execution before clarity.</p>
+      </div>
+    </div>
+    <div class="process-step reveal">
+      <div class="step-num">02</div>
+      <div class="step-content">
+        <h3>Analyze & Research</h3>
+        <p>Driven by a background in Analysis, I extract patterns from data and decode the mechanics of successful work before hitting record. Research is the distinct, calculated advantage that separates noise from impact.</p>
+      </div>
+    </div>
+    <div class="process-step reveal">
+      <div class="step-num">03</div>
+      <div class="step-content">
+        <h3>Execute with Intent</h3>
+        <p>Purposeful, structured content creation. Every word, frame, or post serves a function. Creative decisions are deliberate, not decorative.</p>
+      </div>
+    </div>
+    <div class="process-step reveal">
+      <div class="step-num">04</div>
+      <div class="step-content">
+        <h3>Review & Optimize</h3>
+        <p>Continuous evaluation and honest iteration. The best work is rarely the first draft — improvement is part of the process.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ SELECTED WORK ═══════════════ -->
+<section id="work">
+  <p class="section-label reveal">Portfolio</p>
+  <h2 class="section-title reveal reveal-delay-1">Selected <em>Work</em></h2>
+
+  <div class="work-grid reveal">
+    <a href="https://www.instagram.com/reel/DMf1lXQC-dX/" target="_blank" class="work-card">
+      <div class="work-card-bg">
+        <div class="work-card-bg-pattern">AD</div>
+      </div>
+      <div class="work-card-inner">
+        <p class="work-type">Short Form Content</p>
+        <h3 class="work-title">Commercial Ad — Director & Writer</h3>
+        <span class="work-link">Watch Project</span>
+      </div>
+    </a>
+    <a href="https://www.instagram.com/reel/DL2Cas1KPBo/" target="_blank" class="work-card">
+      <div class="work-card-bg" style="background: var(--navy2);">
+        <div class="work-card-bg-pattern">SF</div>
+      </div>
+      <div class="work-card-inner">
+        <p class="work-type">Short Film</p>
+        <h3 class="work-title">Short Film — Creator & Editor</h3>
+        <span class="work-link">View Film</span>
+      </div>
+    </a>
+    <a href="https://www.instagram.com/reel/DX60DKxId4p/" target="_blank" class="work-card">
+      <div class="work-card-bg" style="background: #1a0e0c;">
+        <div class="work-card-bg-pattern">CR</div>
+      </div>
+      <div class="work-card-inner">
+        <p class="work-type">Creative Direction</p>
+        <h3 class="work-title">Creative Project — Director</h3>
+        <span class="work-link">View Project</span>
+      </div>
+    </a>
+    <a href="https://instagram.com/truth.simon" target="_blank" class="work-card">
+      <div class="work-card-bg" style="background: var(--choc);">
+        <div class="work-card-bg-pattern">+</div>
+      </div>
+      <div class="work-card-inner">
+        <p class="work-type">Instagram</p>
+        <h3 class="work-title">More Work @truth.simon</h3>
+        <span class="work-link">View All</span>
+      </div>
+    </a>
+  </div>
+</section>
+
+<!-- ═══════════════ SELECTED CREDITS ═══════════════ -->
+<section style="padding-top: 0;">
+  <p class="section-label reveal">Experience</p>
+  <h2 class="section-title reveal reveal-delay-1">Selected <em>Credits</em></h2>
+
+  <div class="credits-scroll">
+    <div class="credit-card reveal">
+      <p class="credit-role">Writer / Script Supervisor</p>
+      <h3 class="credit-title">'SHNG' Web Series</h3>
+      <p class="credit-org">NovaVision Media House</p>
+      <p class="credit-desc">Ensured script continuity and production accuracy across all episodes of this scripted drama series.</p>
+    </div>
+    <div class="credit-card reveal reveal-delay-1">
+      <p class="credit-role">Writer / Assistant Director</p>
+      <h3 class="credit-title">'GYM BUDDIES' Series</h3>
+      <p class="credit-org">NovaVision Media House</p>
+      <p class="credit-desc">Bridged creative writing and on-set execution as both writer and assistant director on this comedy-drama series.</p>
+    </div>
+    <div class="credit-card reveal reveal-delay-2">
+      <p class="credit-role">Staff Writer — Pilot Author</p>
+      <h3 class="credit-title">The Eagle Political Series</h3>
+      <p class="credit-org">Storypedia</p>
+      <p class="credit-desc">Wrote the pilot episode and led fact-checking research for an upcoming Nollywood blockbuster political series.</p>
+    </div>
+    <div class="credit-card reveal reveal-delay-3">
+      <p class="credit-role">Assistant Script Supervisor</p>
+      <h3 class="credit-title">'Katangari' Film</h3>
+      <p class="credit-org">Nativeworks</p>
+      <p class="credit-desc">Supported on-set script management and continuity for this feature film production.</p>
+    </div>
+    <div class="credit-card reveal reveal-delay-4">
+      <p class="credit-role">Screenwriter (30+ Projects)</p>
+      <h3 class="credit-title">International Slate</h3>
+      <p class="credit-org">NovaVision Media House · Freelance</p>
+      <p class="credit-desc">Wrote and adapted over 30 screenplays, documentaries, and novels — largely for international clients and Lagos studios.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ SKILLS ═══════════════ -->
+<section id="skills">
+  <div class="skills-layout">
+    <div>
+      <p class="section-label reveal">Toolkit</p>
+      <h2 class="section-title reveal reveal-delay-1">Skills &<br><em>Tools</em></h2>
+
+      <div class="skills-wrapper reveal">
+        <div class="skill-tag highlight"><span>Directing</span></div>
+        <div class="skill-tag highlight"><span>Screenwriting</span></div>
+        <div class="skill-tag"><span>Assistant Directing</span></div>
+        <div class="skill-tag"><span>Story Development</span></div>
+        <div class="skill-tag"><span>Ghost Writing</span></div>
+        <div class="skill-tag"><span>Documentary Writing</span></div>
+        <div class="skill-tag highlight"><span>Digital Marketing</span></div>
+        <div class="skill-tag highlight"><span>Social Media Mgmt</span></div>
+        <div class="skill-tag"><span>Meta Ads</span></div>
+        <div class="skill-tag"><span>Content Strategy</span></div>
+        <div class="skill-tag"><span>Brand Messaging</span></div>
+        <div class="skill-tag"><span>Premiere Pro</span></div>
+        <div class="skill-tag"><span>Photoshop</span></div>
+        <div class="skill-tag"><span>Canva</span></div>
+        <div class="skill-tag"><span>Google Analytics</span></div>
+        <div class="skill-tag"><span>Web Design</span></div>
+        <div class="skill-tag"><span>Data Analysis</span></div>
+        <div class="skill-tag"><span>Large Language Models</span></div>
+        <div class="skill-tag"><span>Script Supervision</span></div>
+        <div class="skill-tag"><span>Research & Fact-Checking</span></div>
+      </div>
+
+      <div style="margin-top: 48px;" class="reveal">
+        <p class="section-label" style="margin-bottom: 12px;">Languages</p>
+        <p style="font-family: var(--font-body); font-size: 17px; color: var(--muted); font-weight: 300;">
+          English — Proficient &nbsp;·&nbsp; Hausa — Conversational &nbsp;·&nbsp; French — Learning
+        </p>
+      </div>
+    </div>
+
+    <div class="skills-photo reveal">
+      <img src="images/lastimage.jpg" alt="Truth Simon — On Set">
+      <p class="skills-photo-caption">Behind the lens · On set</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ CONTACT ═══════════════ -->
+<section id="contact">
+  <div class="contact-grid">
+    <div>
+      <p class="section-label reveal">Contact</p>
+      <h2 class="contact-heading reveal reveal-delay-1">
+        Let's
+        <em>Work.</em>
+      </h2>
+      <p class="contact-sub reveal reveal-delay-2">
+        Whether you have a story to tell, a brand to grow, or a screen to fill — I'm open to conversation. Reach out and let's make something worth watching.
+      </p>
+
+      <div class="contact-links reveal reveal-delay-3">
+        <a href="mailto:leaveit2truth@gmail.com" target="_blank" class="contact-link-row">
+          <span class="contact-link-label">Email</span>
+          <span class="contact-link-value">leaveit2simon@gmail.com</span>
+          <span class="contact-link-arrow">↗</span>
+        </a>
+        <a href="https://wa.me/2349015106105" target="_blank" class="contact-link-row">
+          <span class="contact-link-label">WhatsApp</span>
+          <span class="contact-link-value">+234 901 510 6105</span>
+          <span class="contact-link-arrow">↗</span>
+        </a>
+        <a href="https://instagram.com/truth.simon" target="_blank" class="contact-link-row">
+          <span class="contact-link-label">Instagram</span>
+          <span class="contact-link-value">@truth.simon</span>
+          <span class="contact-link-arrow">↗</span>
+        </a>
+        <a href="https://tiktok.com/@truth.simon" target="_blank" class="contact-link-row">
+          <span class="contact-link-label">TikTok</span>
+          <span class="contact-link-value">@truth.simon</span>
+          <span class="contact-link-arrow">↗</span>
+        </a>
+        <a href="https://threads.net/@truth.simon" target="_blank" class="contact-link-row">
+          <span class="contact-link-label">Threads</span>
+          <span class="contact-link-value">@truth.simon</span>
+          <span class="contact-link-arrow">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <div>
+      <div class="award-badge reveal">
+        <p class="award-badge-label">🏆 Award · 2025</p>
+        <p class="award-badge-title">Most Creative & Impactful in Media</p>
+        <p class="award-badge-sub">The Transforming Church Jos — recognized for significantly growing community reach through strategic content and social media</p>
+      </div>
+
+      <div class="reveal reveal-delay-1" style="border: 1px solid var(--border); padding: 36px 32px; background: var(--navy2);">
+        <p class="section-label" style="margin-bottom: 16px;">Education</p>
+        <p style="font-family: var(--font-body); font-size: 18px; font-weight: 600; color: var(--white); margin-bottom: 4px;">B.Sc. Mathematics & Statistics</p>
+        <p style="font-family: var(--font-body); font-size: 15px; font-style: italic; color: var(--camel); margin-bottom: 20px;">University of Jos · 2019 – 2024</p>
+        <p style="font-family: var(--font-body); font-size: 17px; font-weight: 600; color: var(--white); margin-bottom: 4px;">Certificate in Filmmaking</p>
+        <p style="font-family: var(--font-body); font-size: 15px; font-style: italic; color: var(--camel); margin-bottom: 20px;">National Film Institute</p>
+        <p style="font-family: var(--font-body); font-size: 17px; font-weight: 600; color: var(--white); margin-bottom: 4px;">Scriptwriting Masterclass</p>
+        <p style="font-family: var(--font-body); font-size: 15px; font-style: italic; color: var(--camel);">Worddancers · 2018 – 2019</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer>
+  <p>© 2025 Truth Simon · All rights reserved</p>
+  <a href="https://truthsimon.github.io/truthsimon-portfolio" target="_blank">truthsimon.github.io/truthsimon-portfolio</a>
+</footer>
+
+<!-- ═══════════════ SCRIPTS ═══════════════ -->
+<script>
+// Custom cursor
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  cursor.style.left = mouseX + 'px';
+  cursor.style.top  = mouseY + 'px';
+});
+
+function animateRing() {
+  ringX += (mouseX - ringX) * 0.12;
+  ringY += (mouseY - ringY) * 0.12;
+  ring.style.left = ringX + 'px';
+  ring.style.top  = ringY + 'px';
+  requestAnimationFrame(animateRing);
+}
+animateRing();
+
+// Cursor grow on links
+document.querySelectorAll('a, button, .work-card, .process-step, .skill-tag').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width = '18px';
+    cursor.style.height = '18px';
+    cursor.style.background = 'var(--blue)';
+    ring.style.width = '56px';
+    ring.style.height = '56px';
+    ring.style.opacity = '0.8';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width = '10px';
+    cursor.style.height = '10px';
+    cursor.style.background = 'var(--camel)';
+    ring.style.width = '36px';
+    ring.style.height = '36px';
+    ring.style.opacity = '0.5';
+  });
+});
+
+// Scroll reveal
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+
+reveals.forEach(el => observer.observe(el));
+
+// Nav active on scroll
+const sections = document.querySelectorAll('section[id], div[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(sec => {
+    if (window.scrollY >= sec.offsetTop - 160) current = sec.id;
+  });
+  navLinks.forEach(link => {
+    link.style.color = link.getAttribute('href') === '#' + current
+      ? 'var(--camel)' : '';
+  });
+});
+</script>
+</body>
+</html>
